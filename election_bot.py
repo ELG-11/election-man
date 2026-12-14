@@ -2041,6 +2041,24 @@ class WinnerRoleSelect(discord.ui.RoleSelect):
 # ADMIN DASHBOARD
 # ============================================================
 
+class ScheduleMenu(discord.ui.View):
+    """All timing options live here: the repeat/time settings and the two schedule dates."""
+    def __init__(self):
+        super().__init__(timeout=300)
+
+    @discord.ui.button(label="Repeat & times", style=discord.ButtonStyle.primary, emoji="⏰")
+    async def settings_button(self, interaction, button):
+        if not is_config_admin_from_interaction(interaction):
+            await interaction.response.send_message("Only an authorized configurator can change settings.", ephemeral=True); return
+        await interaction.response.send_modal(ScheduleModal(get_config(interaction.guild)))
+
+    @discord.ui.button(label="First vote & auto-on dates", style=discord.ButtonStyle.secondary, emoji="📅")
+    async def dates_button(self, interaction, button):
+        if not is_config_admin_from_interaction(interaction):
+            await interaction.response.send_message("Only an authorized configurator can change settings.", ephemeral=True); return
+        await interaction.response.send_modal(FirstVoteDateModal(get_config(interaction.guild)))
+
+
 class ElectionDashboard(discord.ui.View):
     def __init__(self):
         super().__init__(timeout=300)
@@ -2053,7 +2071,7 @@ class ElectionDashboard(discord.ui.View):
     async def schedule_button(self, interaction, button):
         if not is_config_admin_from_interaction(interaction):
             await interaction.response.send_message("Only an authorized configurator can use this dashboard.", ephemeral=True); return
-        await interaction.response.send_modal(ScheduleModal(get_config(interaction.guild)))
+        await interaction.response.send_message("What do you want to change?", view=ScheduleMenu(), ephemeral=True)
 
     @discord.ui.button(label="Schedule Dates", style=discord.ButtonStyle.secondary, emoji="📅", row=4)
     async def first_vote_button(self, interaction, button):
