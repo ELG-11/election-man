@@ -2069,25 +2069,6 @@ class FirstVoteDateSelect(discord.ui.Select):
             f"✅ First vote date: **{label}**.\nNext election: **{get_next_run(cfg).strftime('%b %d, %Y at %I:%M %p %Z')}**.",
             ephemeral=True)
 
-class AutoOnDateSelect(discord.ui.Select):
-    def __init__(self, cfg):
-        options = [discord.SelectOption(label="Not scheduled", value="none")]
-        options += [discord.SelectOption(label=d.strftime("%a %b %d, %Y"), value=d.isoformat())
-                    for d in dropdown_dates(cfg)]
-        super().__init__(placeholder="Turn auto-elections ON on", options=options, min_values=1, max_values=1)
-
-    async def callback(self, interaction):
-        if not is_config_admin_from_interaction(interaction):
-            await interaction.response.send_message("Only an authorized configurator can change settings.", ephemeral=True); return
-        cfg = get_config(interaction.guild)
-        value = self.values[0]
-        cfg["auto_on_date"] = None if value == "none" else value
-        cfg["configured_by"] = interaction.user.id
-        save_config()
-        label = cfg["auto_on_date"] or "not scheduled"
-        extra = " They stay OFF until then." if cfg["auto_on_date"] and not cfg["auto_start"] else ""
-        await interaction.response.send_message(f"✅ Auto-elections turn ON: **{label}**.{extra}", ephemeral=True)
-
 class ScheduleView(discord.ui.View):
     """Schedule panel: the first vote date dropdown, plus the repeat/time form."""
     def __init__(self, cfg):
@@ -2102,10 +2083,9 @@ class ScheduleView(discord.ui.View):
 
 
 class AutoStartView(discord.ui.View):
-    """Auto-start panel: the ON/OFF switch, plus the auto-on date dropdown."""
+    """Auto-start panel: the ON/OFF switch only."""
     def __init__(self, cfg):
         super().__init__(timeout=300)
-        self.add_item(AutoOnDateSelect(cfg))
 
     @discord.ui.button(label="Turn ON / OFF", style=discord.ButtonStyle.secondary, emoji="🔁")
     async def toggle_button(self, interaction, button):
@@ -2143,8 +2123,7 @@ class ElectionDashboard(discord.ui.View):
             await interaction.response.send_message("Only an authorized configurator can use this dashboard.", ephemeral=True); return
         cfg = get_config(interaction.guild)
         await interaction.response.send_message(
-            f"**Auto-start**\nAutomatic elections: **{'ON' if cfg['auto_start'] else 'OFF'}**\n"
-            f"Turn ON on: **{cfg.get('auto_on_date') or 'not scheduled'}**",
+            f"**Auto-start**\nAutomatic elections: **{'ON' if cfg['auto_start'] else 'OFF'}**",
             view=AutoStartView(cfg), ephemeral=True)
 
     @discord.ui.button(label="Start Election", style=discord.ButtonStyle.success, emoji="▶️", row=4)
